@@ -1,0 +1,60 @@
+{
+  "table_name": "dataset",
+  "columns": [
+    {
+      "name": "id",
+      "type": "BIGINT"
+    },
+    {
+      "name": "index",
+      "type": "BIGINT"
+    },
+    {
+      "name": "customer_id",
+      "type": "TEXT"
+    },
+    {
+      "name": "first_name",
+      "type": "TEXT"
+    },
+    {
+      "name": "last_name",
+      "type": "TEXT"
+    },
+    {
+      "name": "company",
+      "type": "TEXT"
+    },
+    {
+      "name": "city",
+      "type": "TEXT"
+    },
+    {
+      "name": "country",
+      "type": "TEXT"
+    },
+    {
+      "name": "phone_1",
+      "type": "TEXT"
+    },
+    {
+      "name": "phone_2",
+      "type": "TEXT"
+    },
+    {
+      "name": "email",
+      "type": "TEXT"
+    },
+    {
+      "name": "subscription_date",
+      "type": "TEXT"
+    },
+    {
+      "name": "website",
+      "type": "TEXT"
+    }
+  ],
+  "partition_column": "id",
+  "id_column": "id",
+  "shard_count": 2
+}

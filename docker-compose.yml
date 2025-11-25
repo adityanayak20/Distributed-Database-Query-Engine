@@ -1,0 +1,54 @@
+version: "3.9"
+
+services:
+  shard1-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: distributed
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./db/shard1/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+  shard2-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: distributed
+    ports:
+      - "5434:5432"
+    volumes:
+      - ./db/shard2/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+  baseline-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: distributed
+    ports:
+      - "5435:5432"
+    volumes:
+      - ./db/baseline/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+  coordinator:
+    build:
+      context: ./coordinator
+    environment:
+      SHARD_COUNT: 2
+      SHARD1_DSN: postgresql://postgres:postgres@shard1-db:5432/distributed
+      SHARD2_DSN: postgresql://postgres:postgres@shard2-db:5432/distributed
+      BASELINE_DSN: postgresql://postgres:postgres@baseline-db:5432/distributed
+      METADATA_PATH: /data/metadata.json
+      DATA_DIR: /data
+    volumes:
+      - ./data:/data
+    ports:
+      - "8000:8000"
+    depends_on:
+      - shard1-db
+      - shard2-db
+      - baseline-db

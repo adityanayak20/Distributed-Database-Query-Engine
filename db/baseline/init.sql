@@ -1,0 +1,1 @@
+-- Initialisation for baseline. Tables will be created by the coordinator service.

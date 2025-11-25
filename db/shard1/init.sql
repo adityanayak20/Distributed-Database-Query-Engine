@@ -1,0 +1,1 @@
+-- Initialisation for shard1. Tables will be created by the coordinator service.

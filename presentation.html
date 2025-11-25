@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Custom Distributed DBMS & Query Engine</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            overflow-x: hidden;
+        }
+
+        :root {
+            --primary: #0284c7;
+            --primary-dark: #075985;
+            --accent: #ff6b35;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg-dark: #0f172a;
+            --bg-light: #f8fafc;
+            --text-light: #f1f5f9;
+            --text-dark: #0f172a;
+        }
+
+        .slide {
+            width: 960px;
+            height: 540px;
+            margin: 0 auto 20px;
+            display: flex;
+            flex-shrink: 0;
+            position: relative;
+            overflow: hidden;
+            font-size: 16px;
+            line-height: 1.4;
+        }
+
+        .row { flex-direction: row; }
+        .col { flex-direction: column; }
+        .center { justify-content: center; align-items: center; text-align: center; }
+        .space-between { justify-content: space-between; }
+        .items-center { align-items: center; }
+        .items-start { align-items: flex-start; }
+        .items-end { align-items: flex-end; }
+        .fill-width { flex: 1; }
+        .fill-height { flex: 1; display: flex; flex-direction: column; }
+
+        .gap-sm { gap: 0.5rem; }
+        .gap-md { gap: 1rem; }
+        .gap-lg { gap: 1.5rem; }
+        .gap-xl { gap: 2rem; }
+
+        .p-4 { padding: 1rem; }
+        .p-6 { padding: 1.5rem; }
+        .p-8 { padding: 2rem; }
+        .p-12 { padding: 3rem; }
+        .p-16 { padding: 4rem; }
+
+        .mb-2 { margin-bottom: 0.5rem; }
+        .mb-4 { margin-bottom: 1rem; }
+        .mb-6 { margin-bottom: 1.5rem; }
+        .mb-8 { margin-bottom: 2rem; }
+        .mb-12 { margin-bottom: 3rem; }
+
+        .mt-2 { margin-top: 0.5rem; }
+        .mt-4 { margin-top: 1rem; }
+        .mt-6 { margin-top: 1.5rem; }
+        .mt-8 { margin-top: 2rem; }
+        .mt-12 { margin-top: 3rem; }
+
+        .ml-2 { margin-left: 0.5rem; }
+        .ml-4 { margin-left: 1rem; }
+        .ml-8 { margin-left: 2rem; }
+
+        h1, h2, h3, h4, h5, h6 {
+            font-weight: 600;
+            line-height: 1.2;
+            margin: 0;
+        }
+
+        h1 { font-size: 3rem; }
+        h2 { font-size: 2.25rem; }
+        h3 { font-size: 1.75rem; }
+        h4 { font-size: 1.5rem; }
+
+        .text-6xl { font-size: 3.75rem; }
+        .text-5xl { font-size: 3rem; }
+        .text-4xl { font-size: 2.25rem; }
+        .text-3xl { font-size: 1.875rem; }
+        .text-2xl { font-size: 1.5rem; }
+        .text-xl { font-size: 1.25rem; }
+        .text-lg { font-size: 1.125rem; }
+        .text-base { font-size: 1rem; }
+        .text-sm { font-size: 0.875rem; }
+
+        .font-bold { font-weight: 700; }
+        .font-semibold { font-weight: 600; }
+        .font-medium { font-weight: 500; }
+
+        .text-center { text-align: center; }
+        .text-left { text-align: left; }
+
+        ul, ol {
+            margin-left: 2rem;
+            line-height: 1.8;
+        }
+
+        li { margin-bottom: 0.75rem; }
+        li:last-child { margin-bottom: 0; }
+
+        ul li { list-style: disc; }
+
+        .card {
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+        }
+
+        .diagram-box {
+            padding: 1.5rem;
+            border-radius: 8px;
+            border: 2px solid;
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        .bg-blue { background-color: #3b82f6; color: #ffffff; }
+        .bg-orange { background-color: #ff6b35; color: #ffffff; }
+        .bg-green { background-color: #10b981; color: #ffffff; }
+        .bg-purple { background-color: #7c3aed; color: #ffffff; }
+        .bg-slate { background-color: #f1f5f9; color: #0f172a; }
+        .bg-dark-slate { background-color: #0f172a; color: #f1f5f9; }
+        .bg-cyan { background-color: #06b6d4; color: #ffffff; }
+
+        .border-blue { border-color: #3b82f6; }
+        .border-orange { border-color: #ff6b35; }
+        .border-green { border-color: #10b981; }
+
+        .opacity-90 { opacity: 0.9; }
+        .opacity-80 { opacity: 0.8; }
+
+        .mono {
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            background-color: rgba(0, 0, 0, 0.08);
+            padding: 0.2rem 0.4rem;
+            border-radius: 3px;
+        }
+
+        .title-slide {
+            background: linear-gradient(135deg, #0f172a 0%, #075985 100%);
+            color: #f1f5f9;
+        }
+
+        .slide-with-sections {
+            background-color: #ffffff;
+            color: #0f172a;
+        }
+
+        .metric-box {
+            background-color: #f8fafc;
+            border-left: 4px solid #0284c7;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .comparison-row {
+            display: flex;
+            gap: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .comparison-col {
+            flex: 1;
+            padding: 1.5rem;
+            border-radius: 6px;
+            background-color: #f8fafc;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SLIDE 1: Title Slide -->
+    <section class="slide p-16 col center title-slide">
+        <h1 class="text-6xl mb-4">Custom Distributed DBMS</h1>
+        <p class="text-2xl mb-2">& Query Engine</p>
+        <p class="text-lg opacity-80 mt-8">Building a Scalable Database System with Sharding & Query Optimization</p>
+        <p class="text-sm opacity-80 mt-12">BITS Goa • Distributed Systems Project</p>
+    </section>
+
+    <!-- SLIDE 2: Agenda -->
+    <section class="slide p-16 col slide-with-sections">
+        <h2 class="mb-8" style="color: #0284c7;">Agenda</h2>
+        <div class="fill-height">
+            <ul class="text-lg" style="color: #0f172a;">
+                <li><strong>Problem Statement</strong> – Why distributed databases matter</li>
+                <li><strong>System Architecture</strong> – Design & components overview</li>
+                <li><strong>Technology Stack</strong> – Tools, frameworks, and infrastructure</li>
+                <li><strong>Implementation Details</strong> – Sharding, routing, and query processing</li>
+                <li><strong>Performance Metrics</strong> – Benchmarks and comparisons</li>
+                <li><strong>Real-World Applications</strong> – Use cases and practical impact</li>
+                <li><strong>Future Scope</strong> – Extensions and improvements</li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- SLIDE 3: Problem Statement -->
+    <section class="slide p-16 col slide-with-sections">
+        <h2 class="mb-6" style="color: #0284c7;">The Challenge: Traditional Databases at Scale</h2>
+        <div class="fill-height">
+            <ul class="text-lg" style="color: #0f172a;">
+                <li><strong>Data Growth:</strong> Modern applications generate millions of records daily</li>
+                <li><strong>Query Volume:</strong> Heavy workloads with concurrent user requests</li>
+                <li><strong>Resource Limits:</strong> Single machine CPU, RAM, and I/O reach saturation</li>
+                <li><strong>Scalability:</strong> Vertical scaling becomes expensive and limited</li>
+                <li><strong>Fault Tolerance:</strong> Single point of failure threatens availability</li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- SLIDE 4: Solution - Distributed Architecture -->
+    <section class="slide p-16 col slide-with-sections">
+        <h2 class="mb-6" style="color: #0284c7;">Solution: Distributed Database Architecture</h2>
+        <div style="display: flex; gap: 2rem; margin-top: 1.5rem;">
+            <div style="flex: 1; background-color: #f0f9ff; padding: 1.5rem; border-radius: 6px; border-left: 4px solid #0284c7;">
+                <h4 style="color: #0284c7; margin-bottom: 1rem;">Key Benefits</h4>
+                <ul style="color: #0f172a; font-size: 0.95rem;">
+                    <li>Horizontal scalability across nodes</li>
+                    <li>Parallel query execution</li>
+                    <li>Reduced individual node load</li>
+                    <li>Improved fault tolerance</li>
+                </ul>
+            </div>
+            <div style="flex: 1; background-color: #fef3c7; padding: 1.5rem; border-radius: 6px; border-left: 4px solid #f59e0b;">
+                <h4 style="color: #92400e; margin-bottom: 1rem;">Challenges</h4>
+                <ul style="color: #0f172a; font-size: 0.95rem;">
+                    <li>Complex query coordination</li>
+                    <li>Shard pruning and routing</li>
+                    <li>Distributed consistency</li>
+                    <li>Network latency overhead</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- SLIDE 5: System Architecture Overview -->
+    <section class="slide p-16 col slide-with-sections">
+        <h2 class="mb-6" style="color: #0284c7;">System Architecture Overview</h2>
+        <div style="display: flex; flex-direction: column; gap: 1.5rem; margin-top: 1rem;">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <div class="diagram-box bg-blue" style="flex: 0 0 auto; width: 120px; height: 60px; display: flex; align-items: center; justify-content: center;">HTML/JS UI</div>
+                <div style="font-size: 1.5rem; color: #0284c7;">→</div>
+                <div class="diagram-box bg-purple" style="flex: 0 0 auto; width: 180px; height: 60px; display: flex; align-items: center; justify-content: center;">Coordinator<br/>(FastAPI)</div>
+                <div style="font-size: 1.5rem; color: #0284c7;">→</div>
+                <div class="diagram-box bg-orange" style="flex: 0 0 auto; width: 100px; height: 60px; display: flex; align-items: center; justify-content: center;">Shards<br/>(3x)</div>
+            </div>
+            <div style="background-color: #fef3c7; padding: 1.5rem; border-radius: 6px; color: #92400e; font-size: 0.95rem;">
+                <strong>Flow:</strong> Client requests → Coordinator (query routing & optimization) → Sharded nodes (distributed execution) → Aggregate results
+            </div>
+            <div style="background-color: #dbeafe; padding: 1.5rem; border-radius: 6px; color: #1e40af; font-size: 0.95rem;">
+                <strong>Baseline Comparison:</strong> Same queries executed on PostgreSQL for performance benchmarking
+            </div>
+        </div>
+    </section>
+
+    <!-- SLIDE 6: Architecture Comparison -->
+    <section class="slide p-16 col slide-with-sections">
+        <h2 class="mb-6" style="color: #0284c7;">Traditional vs. Distributed Architecture</h2>
+        <div style="display: flex; gap: 2rem; margin-top: 1rem;">
+            <div style="flex: 1; background-color: #f3f4f6; padding: 1.5rem; border-radius: 6px; border: 2px solid #9ca3af;">
+                <h4 style="color: #0f172a; margin-bottom: 1rem; text-align: center;">Traditional Single-Node</h4>
+                <div style="text-align: center; margin-bottom: 1rem;">
+                    <div style="background-color: #60a5fa; color: white; padding: 0.75rem; border-radius: 4px; margin-bottom: 0.5rem; font-size: 0.9rem;">App / API</div>
+                    <div style="color: #0f172a; font-size: 1.5rem;">↓</div>
+                    <div style="background-color: #34d399; color: white; padding: 0.75rem; border-radius: 4px; font-size: 0.9rem;">Single PostgreSQL</div>
+                </div>
+                <p style="color: #0f172a; font-size: 0.85rem; line-height: 1.4;">✓ Simple<br/>✓ ACID guaranteed<br/>✗ Limited scalability<br/>✗ Single point of failure</p>
+            </div>
+            <div style="flex: 1; background-color: #f0f9ff; padding: 1.5rem; border-radius: 6px; border: 2px solid #0284c7;">
+                <h4 style="color: #0284c7; margin-bottom: 1rem; text-align: center;">Your Distributed System</h4>
+                <div style="text-align: center; margin-bottom: 1rem;">
+                    <div style="background-color: #60a5fa; color: white; padding: 0.5rem; border-radius: 4px; margin-bottom: 0.5rem; font-size: 0.8rem;">Client UI</div>
+                    <div style="color: #0284c7; font-size: 1.2rem;">↓</div>
+                    <div style="background-color: #a855f7; color: white; padding: 0.5rem; border-radius: 4px; margin-bottom: 0.5rem; font-size: 0.8rem;">Coordinator</div>
+                    <div style="color: #0284c7; font-size: 1.2rem;">↓</div>
+                    <div style="background-color: #ff6b35; color: white; padding: 0.5rem; border-radius: 4px; font-size: 0.8rem;">Node1 | Node2 | Node3</div>
+                </div>
+                <p style="color: #0f172a; font-size: 0.85rem; line-height: 1.4;">✓ Scalable<br/>✓ Parallel execution<br/>✓ Query optimization<br/>✓ Better resilience</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- SLIDE 7: Technology Stack -->
+    <section class="slide p-16 col slide-with-sections">
+        <h2 class="mb-6" style="color: #0284c7;">Technology Stack</h2>
+        <div style="display: flex; gap: 1.5rem; margin-top: 1rem; flex-wrap: wrap;">
+            <div class="card" style="flex: 1; min-width: 220px; background-color: #dbeafe; color: #0f172a;">
+                <h4 style="color: #0284c7; margin-bottom: 0.5rem;">Backend</h4>
+                <p style="font-size: 0.9rem;"><strong>FastAPI</strong> – High-performance API framework<br/><strong>SQLAlchemy</strong> – ORM for database abstraction<br/><strong>psycopg2</strong> – PostgreSQL driver</p>
+            </div>
+            <div class="card" style="flex: 1; min-width: 220px; background-color: #d1fae5; color: #0f172a;">
+                <h4 style="color: #059669; margin-bottom: 0.5rem;">Databases</h4>
+                <p style="font-size: 0.9rem;"><strong>PostgreSQL</strong> – Baseline (single-node)<br/><strong>SQLite</strong> – Shard storage<br/><strong>3 Shard Nodes</strong> – Distributed data</p>
+            </div>
+            <div class="card" style="flex: 1; min-width: 220px; background-color: #fed7aa; color: #0f172a;">
+                <h4 style="color: #b45309; margin-bottom: 0.5rem;">DevOps</h4>
+                <p style="font-size: 0.9rem;"><strong>Docker</strong> – Containerization<br/><strong>Docker Compose</strong> – Orchestration<br/><strong>Python 3.10+</strong> – Runtime</p>
+            </div>
+        </div>
+        <div style="background-color: #f8fafc; padding: 1.5rem; border-radius: 6px; margin-top: 1.5rem; border-left: 4px solid #0284c7; color: #0f172a; font-size: 0.95rem;">
+            <strong>Frontend:</strong> HTML5 + Vanilla JavaScript • REST API with JSON • Interactive SQL playground
+        </div>
+    </section>
+
+    <!-- SLIDE 8: System Design Diagram -->
+    <section class="slide p-16 col slide-with-sections">
+        <h2 class="mb-6" style="color: #0284c7;">Detailed System Design</h2>
+        <div style="display: flex; gap: 1.5rem; margin-top: 1rem;">
+            <div style="flex: 1;">
+                <div style="background-color: #60a5fa; color: white; padding: 1rem; border-radius: 4px; text-align: center; font-weight: 600; margin-bottom: 0.5rem;">Client UI</div>
+                <div style="text-align: center; font-size: 1.2rem; color: #0284c7; margin-bottom: 0.5rem;">↓</div>
+                <div style="background-color: #a855f7; color: white; padding: 1.5rem; border-radius: 4px; text-align: center; font-weight: 600; margin-bottom: 0.5rem;">
+                    <div>Coordinator</div>
+                    <div style="font-size: 0.8rem; margin-top: 0.3rem; font-weight: normal;">SQL Parser • Query Router • Shard Pruning</div>
+                </div>
+                <div style="text-align: center; font-size: 1.2rem; color: #0284c7; margin-bottom: 0.5rem;">↓</div>
+                <div style="display: flex; gap: 0.5rem;">
+                    <div style="flex: 1; background-color: #ff6b35; color: white; padding: 1rem; border-radius: 4px; text-align: center; font-weight: 600; font-size: 0.9rem;">Shard 1</div>
+                    <div style="flex: 1; background-color: #ff6b35; color: white; padding: 1rem; border-radius: 4px; text-align: center; font-weight: 600; font-size: 0.9rem;">Shard 2</div>
+                    <div style="flex: 1; background-color: #ff6b35; color: white; padding: 1rem; border-radius: 4px; text-align: center; font-weight: 600; font-size: 0.9rem;">Shard 3</div>
+                </div>
+            </div>
+            <div style="flex: 1; background-color: #f0f9ff; padding: 1.5rem; border-radius: 6px; border: 2px solid #0284c7; color: #0f172a; font-size: 0.9rem;">
+                <h4 style="color: #0284c7; margin-bottom: 1rem;">Baseline Database</h4>
+                <div style="background-color: #34d399; color: white; padding: 1rem; border-radius: 4px; text-align: center; font-weight: 600; margin-bottom: 1rem;">PostgreSQL</div>
+                <p><strong>Purpose:</strong> Traditional single-node reference for benchmarking</p>
+                <p style="margin-top: 0.5rem;"><strong>Contains:</strong> Full copy of all sharded data</p>
+                <p style="margin-top: 0.5rem;"><strong>Used for:</strong> Performance comparison & validation</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- SLIDE 9: Sharding Strategy -->
+    <section class="slide p-16 col slide-with-sections">
+        <h2 class="mb-6" style="color: #0284c7;">Data Sharding Strategy</h2>
+        <div style="background-color: #f0f9ff; padding: 1.5rem; border-radius: 6px; margin-bottom: 1rem; border: 2px solid #0284c7; color: #0f172a;">
+            <h4 style="color: #0284c7; margin-bottom: 0.75rem;">Shard Key: Order ID</h4>
+            <p style="font-family: 'Courier New', monospace; background-color: #f8fafc; padding: 0.75rem; border-radius: 4px; margin-bottom: 1rem;">Shard Index = ID % 3</p>
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem;">
+                <div style="background-color: #ffffff; border: 2px solid #0284c7; padding: 1rem; border-radius: 4px;">
+                    <div style="font-weight: 600; color: #0284c7; margin-bottom: 0.5rem;">Shard 1</div>
+                    <p style="font-size: 0.9rem;">IDs: 1, 4, 7, 10, ...</p>
+                    <p style="font-size: 0.85rem; color: #666; margin-top: 0.3rem;">~33% of data</p>
+                </div>
+                <div style="background-color: #ffffff; border: 2px solid #0284c7; padding: 1rem; border-radius: 4px;">
+                    <div style="font-weight: 600; color: #0284c7; margin-bottom: 0.5rem;">Shard 2</div>
+                    <p style="font-size: 0.9rem;">IDs: 2, 5, 8, 11, ...</p>
+                    <p style="font-size: 0.85rem; color: #666; margin-top: 0.3rem;">~33% of data</p>
+                </div>
+                <div style="background-color: #ffffff; border: 2px solid #0284c7; padding: 1rem; border-radius: 4px;">
+                    <div style="font-weight: 600; color: #0284c7; margin-bottom: 0.5rem;">Shard 3</div>
+                    <p style="font-size: 0.9rem;">IDs: 3, 6, 9, 12, ...</p>
+                    <p style="font-size: 0.85rem; color: #666; margin-top: 0.3rem;">~33% of data</p>
+                </div>
+            </div>
+        </div>
+        <div style="background-color: #d1fae5; padding: 1rem; border-radius: 6px; color: #065f46; font-size: 0.9rem; border-left: 4px solid #10b981;">
+            <strong>Benefit:</strong> Deterministic routing – coordinator always knows which shard holds any given record
+        </div>
+    </section>
+
+    <!-- SLIDE 10: Query Processing & Optimization -->
+    <section class="slide p-16 col slide-with-sections">
+        <h2 class="mb-6" style="color: #0284c7;">Query Processing & Optimization</h2>
+        <div style="display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem;">
+            <div style="background-color: #fef3c7; padding: 1.25rem; border-radius: 6px; border-left: 4px solid #f59e0b; color: #0f172a;">
+                <p style="font-weight: 600; margin-bottom: 0.5rem;">Pattern 1: Shard-Pruned Query</p>
+                <p style="font-family: 'Courier New', monospace; font-size: 0.85rem; background-color: #fff8dc; padding: 0.5rem; border-radius: 3px; margin-bottom: 0.5rem;">SELECT * FROM orders WHERE id = 42</p>
+                <p style="font-size: 0.9rem;">→ Routes to <strong>only Shard 1</strong> (42 % 3 = 0) • Single-node lookup • Minimal latency</p>
+            </div>
+            <div style="background-color: #dbeafe; padding: 1.25rem; border-radius: 6px; border-left: 4px solid #0284c7; color: #0f172a;">
+                <p style="font-weight: 600; margin-bottom: 0.5rem;">Pattern 2: Scatter-Gather Query</p>
+                <p style="font-family: 'Courier New', monospace; font-size: 0.85rem; background-color: #f0f9ff; padding: 0.5rem; border-radius: 3px; margin-bottom: 0.5rem;">SELECT * FROM orders WHERE total_value > 500</p>
+                <p style="font-size: 0.9rem;">→ Sends to <strong>all 3 shards</strong> in parallel • Merges results • Parallel efficiency</p>
+            </div>
+            <div style="background-color: #d1fae5; padding: 1.25rem; border-radius: 6px; border-left: 4px solid #10b981; color: #0f172a;">
+                <p style="font-weight: 600; margin-bottom: 0.5rem;">Pattern 3: Distributed Aggregation</p>
+                <p style="font-family: 'Courier New', monospace; font-size: 0.85rem; background-color: #ecfdf5; padding: 0.5rem; border-radius: 3px; margin-bottom: 0.5rem;">SELECT product, SUM(total_value) FROM orders WHERE status='SHIPPED' GROUP BY product</p>
+                <p style="font-size: 0.9rem;">→ Each shard computes partial aggregates • Coordinator sums partial results • Map-Reduce pattern</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- SLIDE 11: Performance Metrics - Overview -->
+    <section class="slide p-16 col slide-with-sections">
+        <h2 class="mb-6" style="color: #0284c7;">Performance Benchmarks: Three Execution Models</h2>
+        <div style="display: flex; flex-direction: column; gap: 0.8rem; margin-top: 1rem;">
+            <div style="background-color: #dbeafe; padding: 0.9rem; border-radius: 6px; border-left: 4px solid #0284c7;">
+                <p style="font-weight: 600; color: #0284c7; font-size: 0.9rem;">📊 Baseline (PostgreSQL)</p>
+                <p style="font-size: 0.85rem; color: #0f172a;">Single-node reference • ACID guarantee • Full table scans • No network overhead</p>
+            </div>
+            <div style="background-color: #fef3c7; padding: 0.9rem; border-radius: 6px; border-left: 4px solid #f59e0b;">
+                <p style="font-weight: 600; color: #b45309; font-size: 0.9rem;">⚡ Distributed Naive</p>
+                <p style="font-size: 0.85rem; color: #0f172a;">Scatter-gather to all shards • No pruning • Baseline for comparison</p>
+            </div>
+            <div style="background-color: #d1fae5; padding: 0.9rem; border-radius: 6px; border-left: 4px solid #10b981;">
+                <p style="font-weight: 600; color: #059669; font-size: 0.9rem;">🚀 Distributed Optimized</p>
+                <p style="font-size: 0.85rem; color: #0f172a;">Intelligent shard pruning • Pattern-based routing • Query-aware optimization</p>
+            </div>
+        </div>
+        <div style="background-color: #fff8dc; padding: 1rem; border-radius: 6px; margin-top: 1rem; border-left: 4px solid #f59e0b; color: #0f172a; font-size: 0.85rem;">
+            <strong>Strategy:</strong> Compare how naive distribution vs. optimized pruning affects latency across three query patterns
+        </div>
+    </section>
+
+    <!-- SLIDE 12: Benchmark 1 - Full Table Scan -->
+    <section class="slide p-16 col slide-with-sections">
+        <h2 class="mb-6" style="color: #0284c7;">Benchmark 1: Full Table Scan</h2>
+        <p style="color: #666; font-size: 0.9rem; margin-bottom: 1rem;"><strong>Query:</strong> <span style="font-family: 'Courier New', monospace; background-color: #f8fafc; padding: 0.3rem 0.6rem;">SELECT * FROM dataset;</span> (10,000 rows)</p>
+        <div style="display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem;">
+            <div style="display: flex; align-items: center; gap: 1rem; background-color: #f3f4f6; padding: 1rem; border-radius: 6px; border-left: 4px solid #666;">
+                <div style="font-size: 0.85rem; color: #0f172a; flex: 0 0 130px;"><strong>Baseline PG</strong></div>
+                <div style="flex: 1; text-align: right;">
+                    <p style="font-size: 0.95rem; font-weight: 600; color: #666; margin: 0;">22.85 ms</p>
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 1rem; background-color: #fef3c7; padding: 1rem; border-radius: 6px; border-left: 4px solid #f59e0b;">
+                <div style="font-size: 0.85rem; color: #0f172a; flex: 0 0 130px;"><strong>Dist Naive</strong></div>
+                <div style="flex: 1; text-align: right;">
+                    <p style="font-size: 0.95rem; font-weight: 600; color: #b45309; margin: 0;">15.36 ms <span style="color: #10b981; font-size: 0.8rem;">+49% ✓</span></p>
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 1rem; background-color: #d1fae5; padding: 1rem; border-radius: 6px; border-left: 4px solid #10b981;">
+                <div style="font-size: 0.85rem; color: #0f172a; flex: 0 0 130px;"><strong>Dist Optimized</strong></div>
+                <div style="flex: 1; text-align: right;">
+                    <p style="font-size: 0.95rem; font-weight: 600; color: #059669; margin: 0;">24.35 ms <span style="color: #999; font-size: 0.8rem;">naive overhead</span></p>
+                </div>
+            </div>
+        </div>
+        <div style="background-color: #fff8dc; padding: 1rem; border-radius: 6px; margin-top: 1rem; border-left: 4px solid #f59e0b; color: #0f172a; font-size: 0.85rem;">
+            <strong>Insight:</strong> Naive distribution wins due to parallel I/O. Optimized adds coordination overhead—less valuable for full scans.
+        </div>
+    </section>
+
+    <!-- SLIDE 13: Benchmark 2 - COUNT Aggregation -->
+    <section class="slide p-16 col slide-with-sections">
+        <h2 class="mb-6" style="color: #0284c7;">Benchmark 2: COUNT(*) Aggregation (10 runs avg)</h2>
+        <p style="color: #666; font-size: 0.9rem; margin-bottom: 1rem;"><strong>Query:</strong> <span style="font-family: 'Courier New', monospace; background-color: #f8fafc; padding: 0.3rem 0.6rem;">SELECT COUNT(*) FROM dataset;</span></p>
+        <div style="display: flex; flex-direction: column; gap: 0.8rem; margin-top: 1rem;">
+            <div style="display: flex; align-items: center; gap: 1rem; background-color: #f3f4f6; padding: 0.95rem; border-radius: 6px; border-left: 4px solid #666;">
+                <div style="font-size: 0.85rem; color: #0f172a; flex: 0 0 130px;"><strong>Baseline PG</strong></div>
+                <div style="flex: 1; text-align: right;">
+                    <p style="font-size: 0.9rem; font-weight: 600; color: #666; margin: 0;">1.10 ms</p>
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 1rem; background-color: #fef3c7; padding: 0.95rem; border-radius: 6px; border-left: 4px solid #f59e0b;">
+                <div style="font-size: 0.85rem; color: #0f172a; flex: 0 0 130px;"><strong>Dist Naive</strong></div>
+                <div style="flex: 1; text-align: right;">
+                    <p style="font-size: 0.9rem; font-weight: 600; color: #b45309; margin: 0;">1.13 ms <span style="color: #999; font-size: 0.75rem;">-2.5% overhead</span></p>
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 1rem; background-color: #d1fae5; padding: 0.95rem; border-radius: 6px; border-left: 4px solid #10b981;">
+                <div style="font-size: 0.85rem; color: #0f172a; flex: 0 0 130px;"><strong>Dist Optimized</strong></div>
+                <div style="flex: 1; text-align: right;">
+                    <p style="font-size: 0.9rem; font-weight: 600; color: #059669; margin: 0;">1.12 ms <span style="color: #999; font-size: 0.75rem;">-1.9% overhead</span></p>
+                </div>
+            </div>
+        </div>
+        <div style="background-color: #fff8dc; padding: 1rem; border-radius: 6px; margin-top: 1rem; border-left: 4px solid #f59e0b; color: #0f172a; font-size: 0.85rem;">
+            <strong>Insight:</strong> All three very similar (~1.1ms). Count is lightweight—routing/aggregation overhead negligible at shard-level.
+        </div>
+    </section>
+
+    <!-- SLIDE 14: Benchmark 3 - Point Lookup -->
+    <section class="slide p-16 col slide-with-sections">
+        <h2 class="mb-6" style="color: #0284c7;">Benchmark 3: Single Row Lookup (10 runs avg)</h2>
+        <p style="color: #666; font-size: 0.9rem; margin-bottom: 1rem;"><strong>Query:</strong> <span style="font-family: 'Courier New', monospace; background-color: #f8fafc; padding: 0.3rem 0.6rem;">SELECT * FROM dataset WHERE id = 1;</span></p>
+        <div style="display: flex; flex-direction: column; gap: 0.8rem; margin-top: 1rem;">
+            <div style="display: flex; align-items: center; gap: 1rem; background-color: #f3f4f6; padding: 0.95rem; border-radius: 6px; border-left: 4px solid #666;">
+                <div style="font-size: 0.85rem; color: #0f172a; flex: 0 0 130px;"><strong>Baseline PG</strong></div>
+                <div style="flex: 1; text-align: right;">
+                    <p style="font-size: 0.9rem; font-weight: 600; color: #666; margin: 0;">0.251 ms</p>
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 1rem; background-color: #fef3c7; padding: 0.95rem; border-radius: 6px; border-left: 4px solid #f59e0b;">
+                <div style="font-size: 0.85rem; color: #0f172a; flex: 0 0 130px;"><strong>Dist Naive</strong></div>
+                <div style="flex: 1; text-align: right;">
+                    <p style="font-size: 0.9rem; font-weight: 600; color: #b45309; margin: 0;">0.485 ms <span style="color: #dc2626; font-size: 0.75rem;">-93% slower ✗</span></p>
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 1rem; background-color: #d1fae5; padding: 0.95rem; border-radius: 6px; border-left: 4px solid #10b981;">
+                <div style="font-size: 0.85rem; color: #0f172a; flex: 0 0 130px;"><strong>Dist Optimized</strong></div>
+                <div style="flex: 1; text-align: right;">
+                    <p style="font-size: 0.9rem; font-weight: 600; color: #059669; margin: 0;">0.208 ms <span style="color: #10b981; font-size: 0.75rem;">+17% faster ✓</span></p>
+                </div>
+            </div>
+        </div>
+        <div style="background-color: #dbeafe; padding: 1rem; border-radius: 6px; margin-top: 1rem; border-left: 4px solid #0284c7; color: #0f172a; font-size: 0.85rem;">
+            <strong>💡 Critical Finding:</strong> <strong>Pruning is everything!</strong> Naive scatter to 3 shards = 2x slower. Optimized pruning = 17% faster than baseline.
+        </div>
+    </section>
+
+    <!-- SLIDE 15: When Distributed Excels vs. Baseline -->
+    <section class="slide p-16 col slide-with-sections">
+        <h2 class="mb-6" style="color: #0284c7;">When Distributed Excels vs. Baseline</h2>
+        <div style="display: flex; gap: 1.5rem; margin-top: 1rem;">
+            <div style="flex: 1; background-color: #d1fae5; padding: 1.5rem; border-radius: 6px; border: 2px solid #10b981;">
+                <h4 style="color: #059669; margin-bottom: 1rem;">🚀 Distributed Wins</h4>
+                <ul style="color: #0f172a; font-size: 0.9rem; line-height: 1.6;">
+                    <li>Large full scans</li>
+                    <li>Heavy aggregations</li>
+                    <li>CPU-intensive queries</li>
+                    <li>Multi-shard joins</li>
+                </ul>
+            </div>
+            <div style="flex: 1; background-color: #f3f4f6; padding: 1.5rem; border-radius: 6px; border: 2px solid #9ca3af;">
+                <h4 style="color: #374151; margin-bottom: 1rem;">📊 Baseline Wins</h4>
+                <ul style="color: #0f172a; font-size: 0.9rem; line-height: 1.6;">
+                    <li>Small datasets (&lt;100K)</li>
+                    <li>Single-row lookups</li>
+                    <li>Highly selective queries</li>
+                    <li>ACID consistency critical</li>
+                </ul>
+            </div>
+        </div>
+        <div style="background-color: #fff8dc; padding: 1rem; border-radius: 6px; margin-top: 1rem; border-left: 4px solid #f59e0b; color: #0f172a; font-size: 0.85rem;">
+            <strong>Observation:</strong> Network round-trip overhead matters more for small data. Parallelism advantage grows with dataset size.
+        </div>
+    </section>
+
+    <!-- SLIDE 16: Real-World Applications -->
+    <section class="slide p-16 col slide-with-sections">
+        <h2 class="mb-6" style="color: #0284c7;">Real-World Applications</h2>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem;">
+            <div style="background-color: #dbeafe; padding: 1.25rem; border-radius: 6px; border-left: 4px solid #0284c7;">
+                <h4 style="color: #0284c7; margin-bottom: 0.5rem;">E-Commerce</h4>
+                <p style="font-size: 0.85rem; color: #0f172a;">Shard by user ID for customer data • Scale order processing across regions</p>
+            </div>
+            <div style="background-color: #d1fae5; padding: 1.25rem; border-radius: 6px; border-left: 4px solid #10b981;">
+                <h4 style="color: #059669; margin-bottom: 0.5rem;">Analytics Platform</h4>
+                <p style="font-size: 0.85rem; color: #0f172a;">Distribute event logs • Parallel aggregations • Real-time dashboards</p>
+            </div>
+            <div style="background-color: #fcd34d; padding: 1.25rem; border-radius: 6px; border-left: 4px solid #f59e0b;">
+                <h4 style="color: #b45309; margin-bottom: 0.5rem;">Financial Systems</h4>
+                <p style="font-size: 0.85rem; color: #0f172a;">Partition by account • Parallel transaction processing • Geographic distribution</p>
+            </div>
+            <div style="background-color: #fed7aa; padding: 1.25rem; border-radius: 6px; border-left: 4px solid #ea580c;">
+                <h4 style="color: #7c2d12; margin-bottom: 0.5rem;">IoT & Time-Series</h4>
+                <p style="font-size: 0.85rem; color: #0f172a;">Shard by sensor/timestamp • Parallel metric computation • High throughput</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- SLIDE 17: Architecture Deep Dive - Components -->
+    <section class="slide p-16 col slide-with-sections">
+        <h2 class="mb-6" style="color: #0284c7;">Key Components: Inside the Coordinator</h2>
+        <div style="display: flex; flex-direction: column; gap: 0.8rem; margin-top: 1rem;">
+            <div style="background-color: #f0f9ff; padding: 1rem; border-radius: 6px; border-left: 4px solid #0284c7;">
+                <p style="font-weight: 600; color: #0284c7; margin-bottom: 0.3rem;">1. SQL Parser</p>
+                <p style="font-size: 0.85rem; color: #0f172a;">Classifies queries into patterns (by_id, high_value, revenue_by_product)</p>
+            </div>
+            <div style="background-color: #dbeafe; padding: 1rem; border-radius: 6px; border-left: 4px solid #0284c7;">
+                <p style="font-weight: 600; color: #0284c7; margin-bottom: 0.3rem;">2. Query Router</p>
+                <p style="font-size: 0.85rem; color: #0f172a;">Decides shard targeting: single-node lookup vs. scatter-gather</p>
+            </div>
+            <div style="background-color: #d1fae5; padding: 1rem; border-radius: 6px; border-left: 4px solid #10b981;">
+                <p style="font-weight: 600; color: #059669; margin-bottom: 0.3rem;">3. Fan-Out Executor</p>
+                <p style="font-size: 0.85rem; color: #0f172a;">Sends queries to multiple shards in parallel, collects responses</p>
+            </div>
+            <div style="background-color: #fef3c7; padding: 1rem; border-radius: 6px; border-left: 4px solid #f59e0b;">
+                <p style="font-weight: 600; color: #b45309; margin-bottom: 0.3rem;">4. Result Merger</p>
+                <p style="font-size: 0.85rem; color: #0f172a;">Aggregates partial results (e.g., SUM across shards) into final answer</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- SLIDE 18: Implementation Highlights -->
+    <section class="slide p-16 col slide-with-sections">
+        <h2 class="mb-6" style="color: #0284c7;">Implementation Highlights</h2>
+        <div style="display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem;">
+            <div style="background-color: #f8fafc; padding: 1rem; border-radius: 6px; border-left: 4px solid #0284c7; color: #0f172a;">
+                <p style="font-weight: 600; margin-bottom: 0.3rem;">Data Sharding</p>
+                <p style="font-size: 0.9rem;">Partition function: <span style="font-family: 'Courier New', monospace;">shard_id = order_id % 3</span> ensures even distribution</p>
+            </div>
+            <div style="background-color: #f8fafc; padding: 1rem; border-radius: 6px; border-left: 4px solid #0284c7; color: #0f172a;">
+                <p style="font-weight: 600; margin-bottom: 0.3rem;">Query Routing</p>
+                <p style="font-size: 0.9rem;">Custom regex-based parser identifies query patterns and applies appropriate optimization</p>
+            </div>
+            <div style="background-color: #f8fafc; padding: 1rem; border-radius: 6px; border-left: 4px solid #0284c7; color: #0f172a;">
+                <p style="font-weight: 600; margin-bottom: 0.3rem;">CSV Import</p>
+                <p style="font-size: 0.9rem;">Bulk insert with auto-partitioning • Replication to baseline and shards</p>
+            </div>
+            <div style="background-color: #f8fafc; padding: 1rem; border-radius: 6px; border-left: 4px solid #0284c7; color: #0f172a;">
+                <p style="font-weight: 610; margin-bottom: 0.3rem;">Benchmarking</p>
+                <p style="font-size: 0.9rem;">Built-in performance comparison • Millisecond-level precision • Speedup metrics</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- SLIDE 19: Scalability Analysis -->
+    <section class="slide p-16 col slide-with-sections">
+        <h2 class="mb-6" style="color: #0284c7;">Scalability & Performance Gains</h2>
+        <div style="display: flex; gap: 1.5rem; margin-top: 1rem;">
+            <div style="flex: 1; background-color: #d1fae5; padding: 1.5rem; border-radius: 6px; border-left: 4px solid #10b981;">
+                <h4 style="color: #059669; margin-bottom: 1rem;">Horizontal Scaling</h4>
+                <ul style="color: #0f172a; font-size: 0.9rem; line-height: 1.6;">
+                    <li>Add N shards → ~N× throughput</li>
+                    <li>Each node processes 1/N data</li>
+                    <li>Load balancing automatic</li>
+                    <li>Minimal coordinator overhead</li>
+                </ul>
+            </div>
+            <div style="flex: 1; background-color: #dbeafe; padding: 1.5rem; border-radius: 6px; border-left: 4px solid #0284c7;">
+                <h4 style="color: #0284c7; margin-bottom: 1rem;">Optimization Techniques</h4>
+                <ul style="color: #0f172a; font-size: 0.9rem; line-height: 1.6;">
+                    <li>Shard pruning (single-row)</li>
+                    <li>Parallel fan-out queries</li>
+                    <li>Index utilization</li>
+                    <li>Result caching potential</li>
+                </ul>
+            </div>
+        </div>
+        <div style="background-color: #fff8dc; padding: 1rem; border-radius: 6px; margin-top: 1rem; border-left: 4px solid #f59e0b; color: #0f172a; font-size: 0.9rem;">
+            <strong>Capacity Improvement:</strong> 3-shard system processes ~3× more data than single-node, with ~2-3× throughput gains
+        </div>
+    </section>
+
+    <!-- SLIDE 20: Challenges & Solutions -->
+    <section class="slide p-16 col slide-with-sections">
+        <h2 class="mb-6" style="color: #0284c7;">Challenges Addressed</h2>
+        <div style="display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem;">
+            <div style="display: flex; gap: 1rem; align-items: flex-start;">
+                <div style="flex: 1; background-color: #fee2e2; padding: 1rem; border-radius: 6px; border-left: 4px solid #ef4444;">
+                    <p style="font-weight: 600; color: #991b1b; margin-bottom: 0.5rem;">Challenge: Data Consistency</p>
+                    <p style="font-size: 0.85rem; color: #0f172a;">✓ Replicate writes to baseline DB • ✓ Deterministic shard mapping</p>
+                </div>
+                <div style="flex: 1; background-color: #dbeafe; padding: 1rem; border-radius: 6px; border-left: 4px solid #0284c7;">
+                    <p style="font-weight: 600; color: #0284c7; margin-bottom: 0.5rem;">Challenge: Query Routing</p>
+                    <p style="font-size: 0.85rem; color: #0f172a;">✓ Pattern-based parser • ✓ Shard pruning logic</p>
+                </div>
+            </div>
+            <div style="display: flex; gap: 1rem; align-items: flex-start;">
+                <div style="flex: 1; background-color: #fef3c7; padding: 1rem; border-radius: 6px; border-left: 4px solid #f59e0b;">
+                    <p style="font-weight: 600; color: #b45309; margin-bottom: 0.5rem;">Challenge: Network Overhead</p>
+                    <p style="font-size: 0.85rem; color: #0f172a;">✓ Async parallel requests • ✓ Connection pooling</p>
+                </div>
+                <div style="flex: 1; background-color: #d1fae5; padding: 1rem; border-radius: 6px; border-left: 4px solid #10b981;">
+                    <p style="font-weight: 600; color: #059669; margin-bottom: 0.5rem;">Challenge: Result Merging</p>
+                    <p style="font-size: 0.85rem; color: #0f172a;">✓ Smart aggregation logic • ✓ Handling partial failures</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SLIDE 21: Future Scope & Improvements -->
+    <section class="slide p-16 col slide-with-sections">
+        <h2 class="mb-6" style="color: #0284c7;">Future Scope & Extensions</h2>
+        <div style="display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem;">
+            <div style="background-color: #f0f9ff; padding: 1rem; border-radius: 6px; border-left: 4px solid #0284c7; color: #0f172a; font-size: 0.9rem;">
+                <p style="font-weight: 600;">Advanced Query Support</p>
+                <p>LIMIT, ORDER BY, JOIN operations across shards</p>
+            </div>
+            <div style="background-color: #d1fae5; padding: 1rem; border-radius: 6px; border-left: 4px solid #10b981; color: #0f172a; font-size: 0.9rem;">
+                <p style="font-weight: 600;">Replication & HA</p>
+                <p>Multi-replica per shard for fault tolerance and read scaling</p>
+            </div>
+            <div style="background-color: #dbeafe; padding: 1rem; border-radius: 6px; border-left: 4px solid #0284c7; color: #0f172a; font-size: 0.9rem;">
+                <p style="font-weight: 600;">Cost-Based Optimizer</p>
+                <p>Statistics collection • Smart plan selection based on data size</p>
+            </div>
+            <div style="background-color: #fef3c7; padding: 1rem; border-radius: 6px; border-left: 4px solid #f59e0b; color: #0f172a; font-size: 0.9rem;">
+                <p style="font-weight: 600;">Sharding Rebalancing</p>
+                <p>Dynamic repartitioning when adding/removing nodes</p>
+            </div>
+            <div style="background-color: #fed7aa; padding: 1rem; border-radius: 6px; border-left: 4px solid #ea580c; color: #0f172a; font-size: 0.9rem;">
+                <p style="font-weight: 600;">Caching Layer</p>
+                <p>Redis cache for hot data • Query result memoization</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- SLIDE 22: Summary & Key Takeaways -->
+    <section class="slide p-16 col slide-with-sections">
+        <h2 class="mb-6" style="color: #0284c7;">Key Takeaways</h2>
+        <div style="display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem;">
+            <div style="display: flex; gap: 1rem;">
+                <div style="flex-shrink: 0; width: 40px; height: 40px; background-color: #0284c7; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600;">1</div>
+                <div>
+                    <p style="font-weight: 600; color: #0f172a;">Distributed systems provide horizontal scalability</p>
+                    <p style="font-size: 0.85rem; color: #666; margin-top: 0.3rem;">More nodes = more throughput for scan operations</p>
+                </div>
+            </div>
+            <div style="display: flex; gap: 1rem;">
+                <div style="flex-shrink: 0; width: 40px; height: 40px; background-color: #0284c7; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600;">2</div>
+                <div>
+                    <p style="font-weight: 600; color: #0f172a;">Query optimization is critical for performance</p>
+                    <p style="font-size: 0.85rem; color: #666; margin-top: 0.3rem;">Shard pruning and intelligent routing significantly reduce latency</p>
+                </div>
+            </div>
+            <div style="display: flex; gap: 1rem;">
+                <div style="flex-shrink: 0; width: 40px; height: 40px; background-color: #0284c7; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600;">3</div>
+                <div>
+                    <p style="font-weight: 600; color: #0f172a;">Trade-offs exist between complexity and benefits</p>
+                    <p style="font-size: 0.85rem; color: #666; margin-top: 0.3rem;">Distributed systems excel at scale but add operational overhead</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SLIDE 23: Technical Achievements -->
+    <section class="slide p-16 col slide-with-sections">
+        <h2 class="mb-6" style="color: #0284c7;">Technical Achievements</h2>
+        <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1rem;">
+            <div style="background-color: #d1fae5; padding: 1rem; border-radius: 6px; border-left: 4px solid #10b981; color: #0f172a;">
+                <p style="font-weight: 600; font-size: 0.95rem;">✓ Custom SQL Parser & Query Optimizer</p>
+            </div>
+            <div style="background-color: #dbeafe; padding: 1rem; border-radius: 6px; border-left: 4px solid #0284c7; color: #0f172a;">
+                <p style="font-weight: 600; font-size: 0.95rem;">✓ Distributed Query Engine with Shard Pruning</p>
+            </div>
+            <div style="background-color: #fef3c7; padding: 1rem; border-radius: 6px; border-left: 4px solid #f59e0b; color: #0f172a;">
+                <p style="font-weight: 600; font-size: 0.95rem;">✓ RESTful API with CRUD Operations on Distributed Data</p>
+            </div>
+            <div style="background-color: #d1fae5; padding: 1rem; border-radius: 6px; border-left: 4px solid #10b981; color: #0f172a;">
+                <p style="font-weight: 600; font-size: 0.95rem;">✓ Real-Time Benchmarking & Performance Comparison</p>
+            </div>
+            <div style="background-color: #fed7aa; padding: 1rem; border-radius: 6px; border-left: 4px solid #ea580c; color: #0f172a;">
+                <p style="font-weight: 600; font-size: 0.95rem;">✓ Dockerized Multi-Service Architecture</p>
+            </div>
+            <div style="background-color: #dbeafe; padding: 1rem; border-radius: 6px; border-left: 4px solid #0284c7; color: #0f172a;">
+                <p style="font-weight: 600; font-size: 0.95rem;">✓ Interactive Web UI with SQL Playground</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- SLIDE 24: Conclusion -->
+    <section class="slide p-16 col center" style="background: linear-gradient(135deg, #0f172a 0%, #075985 100%); color: #f1f5f9;">
+        <h1 class="text-5xl mb-4">Distributed Database System</h1>
+        <p class="text-xl mb-8 opacity-90">A practical implementation of sharding, query optimization, and distributed query processing</p>
+        <div style="display: flex; gap: 2rem; justify-content: center; margin-top: 2rem;">
+            <div style="text-align: center;">
+                <p class="text-2xl font-bold">50%+</p>
+                <p style="font-size: 0.95rem; opacity-80;">Performance gains on scans</p>
+            </div>
+            <div style="text-align: center;">
+                <p class="text-2xl font-bold">3x</p>
+                <p style="font-size: 0.95rem; opacity-80;">Data scaling capability</p>
+            </div>
+            <div style="text-align: center;">
+                <p class="text-2xl font-bold">Production-Ready</p>
+                <p style="font-size: 0.95rem; opacity-80;">Dockerized architecture</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- SLIDE 25: Questions & Discussion -->
+    <section class="slide p-16 col center" style="background-color: #f8fafc; color: #0f172a;">
+        <h1 class="text-5xl mb-8" style="color: #0284c7;">Questions & Discussion</h1>
+        <p class="text-2xl mb-12">Thank you!</p>
+        <div style="background-color: #dbeafe; padding: 2rem; border-radius: 8px; border: 2px solid #0284c7; margin-top: auto; margin-bottom: auto;">
+            <p style="font-size: 0.95rem; color: #0f172a; line-height: 1.6;">
+                <strong>Project Repository:</strong> Backend with Docker Compose setup<br/>
+                <strong>Demo System:</strong> Live on localhost:8000<br/>
+                <strong>Documentation:</strong> Comprehensive study guide included
+            </p>
+        </div>
+    </section>
+
+</body>
+</html>

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Custom Distributed DBMS &amp; Query Engine</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #0f172a;
+      color: #e5e7eb;
+    }
+    header {
+      padding: 1.5rem 2rem;
+      background: #020617;
+      border-bottom: 1px solid #1f2937;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.6rem;
+    }
+    main {
+      padding: 1.5rem 2rem 3rem;
+      max-width: 1200px;
+    }
+    section {
+      margin-bottom: 2rem;
+      padding: 1rem 1.25rem;
+      background: #020617;
+      border-radius: 0.5rem;
+      border: 1px solid #1f2937;
+    }
+    h2 {
+      margin-top: 0;
+      font-size: 1.2rem;
+      color: #f97316;
+    }
+    h3 {
+      margin-bottom: 0.5rem;
+      font-size: 1rem;
+      color: #fbbf24;
+    }
+    button {
+      background: #f97316;
+      border: none;
+      color: white;
+      padding: 0.4rem 0.8rem;
+      border-radius: 0.4rem;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    button:hover {
+      background: #ea580c;
+    }
+    input[type="file"],
+    textarea,
+    select {
+      width: 100%;
+      margin-top: 0.4rem;
+      margin-bottom: 0.4rem;
+      padding: 0.4rem;
+      border-radius: 0.4rem;
+      border: 1px solid #4b5563;
+      background: #020617;
+      color: #e5e7eb;
+      font-size: 0.9rem;
+    }
+    textarea {
+      min-height: 80px;
+    }
+    pre {
+      background: #020617;
+      border-radius: 0.4rem;
+      padding: 0.5rem;
+      border: 1px solid #1f2937;
+      font-size: 0.8rem;
+      overflow-x: auto;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 0.8rem;
+    }
+    th, td {
+      border: 1px solid #1f2937;
+      padding: 0.25rem 0.4rem;
+      text-align: left;
+    }
+    th {
+      background: #111827;
+    }
+    .inline {
+      display: inline-block;
+      margin-right: 0.5rem;
+    }
+    .small {
+      font-size: 0.8rem;
+      color: #9ca3af;
+    }
+    .pill {
+      display: inline-block;
+      padding: 0.1rem 0.4rem;
+      border-radius: 999px;
+      background: #1f2937;
+      font-size: 0.75rem;
+      margin-right: 0.3rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Custom Distributed DBMS &amp; Query Engine</h1>
+    <div class="small">Upload a CSV (e.g. Kaggle dataset), shard it across Postgres nodes, and run distributed SQL with performance benchmarks.</div>
+  </header>
+  <main>
+    <section id="dataset-section">
+      <h2>1. Dataset &amp; Sharding</h2>
+      <div>
+        <button id="refresh-dataset-btn">Refresh dataset info</button>
+      </div>
+      <div id="dataset-info" class="small" style="margin-top:0.5rem;"></div>
+
+      <h3>Upload CSV dataset</h3>
+      <form id="upload-form">
+        <input type="file" id="csv-file" accept=".csv" />
+        <button type="submit">Upload &amp; Ingest</button>
+      </form>
+      <div id="upload-status" class="small"></div>
+
+      <h3>Sample dataset</h3>
+      <div class="small">
+        A small synthetic "orders" dataset is bundled. Reloading it will overwrite the current dataset.
+      </div>
+      <button id="load-sample-btn">Reload sample dataset</button>
+    </section>
+
+    <section id="crud-section">
+      <h2>2. CRUD on current dataset</h2>
+      <div class="small">
+        Rows are partitioned by a synthetic <code>id</code> primary key across shards, with a single baseline database holding all data.
+      </div>
+
+      <h3>Create row (JSON for non-id columns)</h3>
+      <form id="create-row-form">
+        <textarea id="create-row-json" placeholder='Example: {"customer_id": 101, "status": "PENDING", "total_amount": 49.99}'></textarea>
+        <button type="submit">Create row</button>
+      </form>
+      <pre id="create-row-result"></pre>
+
+      <h3>First rows (from baseline DB)</h3>
+      <button id="load-rows-btn">Load first 20 rows</button>
+      <div id="rows-table" style="margin-top:0.5rem;"></div>
+    </section>
+
+    <section id="query-section">
+      <h2>3. SQL Query Console</h2>
+      <div class="small">
+        Supported subset: <code>SELECT ... FROM &lt;table&gt; [WHERE column = value]</code> and <code>SELECT COUNT(*) ...</code>.
+      </div>
+      <textarea id="sql-input" placeholder="Example: SELECT * FROM orders WHERE id = 1;"></textarea>
+      <div style="margin-top:0.3rem;">
+        <span class="inline small">Execution mode:</span>
+        <select id="sql-mode" class="inline" style="width:auto;">
+          <option value="distributed_optimized">Distributed (optimized: shard pruning)</option>
+          <option value="distributed_naive">Distributed (naive: scatter to all shards)</option>
+          <option value="baseline">Baseline (single Postgres)</option>
+          <option value="compare">Compare all</option>
+        </select>
+        <button id="run-query-btn" class="inline">Run query</button>
+      </div>
+      <pre id="query-result" style="margin-top:0.5rem;"></pre>
+    </section>
+
+    <section id="benchmark-section">
+      <h2>4. Benchmarks</h2>
+      <div class="small">
+        These benchmarks hit both the distributed engine and the baseline DB to show how sharding &amp; shard-pruning affect latency.
+      </div>
+      <div style="margin-top:0.5rem;">
+        <button id="full-scan-bench-btn">Run full-scan COUNT(*) benchmark</button>
+        <button id="pruning-bench-btn">Run partition-pruning benchmark</button>
+      </div>
+      <pre id="benchmark-result" style="margin-top:0.5rem;"></pre>
+    </section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>
